@@ -1,0 +1,27 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "UMG Outliner",
+	"Description": "Inspect UMG widget trees, edit widget properties, and preview widget animations.",
+	"Category": "Debugging",
+	"CreatedBy": "ichenpipi",
+	"CreatedByURL": "https://github.com/ichenpipi/UMGOutliner",
+	"DocsURL": "",
+	"MarketplaceURL": "https://www.fab.com/listings/7ce8734e-c8f7-47f5-b577-426730fee002",
+	"FabURL": "com.epicgames.launcher://ue/Fab/product/7ce8734e-c8f7-47f5-b577-426730fee002",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "UMGOutlinerEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [
+				"Win64",
+				"Mac"
+			]
+		}
+	]
+}
