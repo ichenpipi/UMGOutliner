@@ -1,128 +1,156 @@
 # UMG Outliner
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-UMG Outliner is an Unreal Editor plugin for inspecting UMG widgets during Play In Editor (PIE).
+UMG Outliner is an Unreal Editor plugin for inspecting and debugging live UMG widgets during Play In Editor (PIE).
 
-GitHub: [https://github.com/ichenpipi/UMGOutliner](https://github.com/ichenpipi/UMGOutliner)
+- GitHub: <https://github.com/ichenpipi/UMGOutliner>
+- Fab: <https://www.fab.com/listings/7ce8734e-c8f7-47f5-b577-426730fee002>
 
-![The widget tree, details panel, and animation timeline alongside the game viewport](Assets/overview.png)
+![Widget tree, details panel, and animation timeline alongside the game viewport](Assets/overview.png)
 
-## Features
+## What it does
 
-- Browse the selected PIE world's widget hierarchy in **UMG Outliner**. Filter by name or text, and expand or collapse branches recursively. Inspect widgets from registered `WidgetComponent` instances and custom Slate containers.
-- Enable **Picking Mode** and hover over a widget in the game viewport to select it. **Widget Visualization** outlines the selected widget. Enable **Widget Path Visualization** to include its ancestor widgets.
-- Use **UMG Details** to inspect size and position and edit properties on live widgets. Change widget visibility from the tree.
-- View widget counts and copy the ASCII tree, widget names, class names, or paths. Jump to a widget's asset, component, or owning actor when available. Run `ForceLayoutPrepass` or `InvalidateLayoutAndVolatility` from the context menu.
-- Search for animations by name in **UMG Animations**. Play them on live widgets or scrub the read-only Sequencer timeline.
+- Browse the live widget hierarchy for any PIE world in **UMG Outliner**, including `UUserWidget`, `UPanelWidget`, active `UListView` entries, registered `WidgetComponent` instances, and custom Slate root containers. Filter by widget name or text content.
+- Pick widgets directly in the game viewport with **Picking Mode** and outline the selected widget (plus its parent chain if needed).
+- Inspect live transform and geometry metrics, jump to the widget's class source, and edit properties on the running PIE instance in **UMG Details** without modifying assets.
+- Search a `UserWidget`'s animations, inspect tracks on a read-only Sequencer timeline, play them live, or scrub the playhead in **UMG Animations**.
+- Toggle visibility in one click, spot volatile widgets and clipping settings inline, copy names, paths, ASCII trees, or `FName` comparison indices, jump to Blueprint assets or owning Actors, and invoke `ForceLayoutPrepass` or `InvalidateLayoutAndVolatility`.
 
 ## Installation
 
-Supports **Unreal Engine 5.5+**. The editor module targets Windows (Win64) and macOS. Installing from source requires a C++ toolchain compatible with your Unreal Engine version.
+Requires **Unreal Engine 5.5+**. The editor module supports Windows (Win64) and macOS.
 
-1. Close Unreal Editor. Clone this repository or use **Code > Download ZIP** and extract the files. Place the plugin in `Plugins/UMGOutliner` in your project, with `UMGOutliner.uplugin` directly inside that folder.
-2. Open the project and rebuild the plugin if Unreal prompts you to.
-3. Enable **UMG Outliner** under **Edit > Plugins**, then restart the editor if prompted.
+### From Fab
+
+1. Get **UMG Outliner** on [Fab](https://www.fab.com/listings/7ce8734e-c8f7-47f5-b577-426730fee002) and install it to your engine via the Epic Games Launcher.
+2. Open your project, go to **Edit > Plugins**, enable **UMG Outliner**, and restart the editor.
+
+### From source
+
+Installing from source requires a C++ toolchain matching your Unreal Engine version.
+
+1. Close Unreal Editor.
+2. Clone this repository (or use **Code > Download ZIP** and extract it) into `Plugins/UMGOutliner` inside your project, so `UMGOutliner.uplugin` sits directly inside that folder.
+3. Open your project and let Unreal rebuild the plugin if prompted.
+4. Go to **Edit > Plugins**, enable **UMG Outliner**, and restart the editor if prompted.
 
 ## Usage
 
-### Quick start
+### Open the panels and pick widgets
 
-1. Start PIE and bring up the UI you want to inspect.
-2. Open the **UMG Outliner** tab from the dropdown next to Play in the Level Editor.
-3. Enable **Picking Mode** and hover over a widget in the game viewport to select it in the tree. Press **Esc** to exit picking mode.
+1. Start PIE and open the UI you want to inspect.
+2. Open **UMG Outliner** from the dropdown next to the Play button in the Level Editor toolbar (or from the editor **Tools** menu). **UMG Details** and **UMG Animations** live in the same menu; all three are dockable tabs.
+3. Click **Picking Mode** on the toolbar and hover over a widget in the game viewport to locate it in the tree. Press **Esc** (or select any row in the tree) to exit Picking Mode.
 
-![Selecting a widget in the game viewport with Picking Mode](Assets/picking-mode.gif)
+![Picking a widget in the game viewport](Assets/picking-mode.gif)
 
-The same dropdown opens **UMG Details** and **UMG Animations**.
+### Filter widgets and switch PIE worlds
 
-### Find a widget
+Use the search box to filter the tree by widget name or displayed text (supports `UTextBlock`, `URichTextBlock`, `UEditableText`, `UEditableTextBox`, `UMultiLineEditableText`, and `UMultiLineEditableTextBox`). The search box placeholder also reports the last refresh duration in milliseconds.
 
-To switch PIE worlds, select a world under **Choose World** in the gear menu.
-
-Use the search box to filter the selected world's widget tree by widget name or text content.
+In multiplayer PIE, open the gear menu and pick a target under **Choose World**. **Auto** prefers Standalone, then the lowest-index Client. Dedicated Server instances have no viewport and do not create the subsystem.
 
 ![Filtered widget tree in UMG Outliner](Assets/filtering.png)
 
-### Inspect and change properties
+### Read the tree rows
 
-Select a widget in the tree and open **UMG Details** to see its size, position, and editable properties. Right-click the widget and choose **Set Widget Visibility**. Changes apply to the live widget.
+Each row surfaces runtime state directly in the hierarchy:
 
-![Widget context menu with Set Widget Visibility](Assets/widget-context-menu.png)
+- Red widget name: the underlying Slate widget has `IsVolatile()` enabled, which helps identify widgets forcing per-frame repaints or breaking invalidation.
+- Inline tags: text content previews (when **Preview Text Content** is on), `Transparent` (visible with near-zero `RenderOpacity`), non-inherited `Clipping` and `FlowDirectionPreference` values, and `World` / `Screen` plus the owning Actor label for `WidgetComponent` widgets. Hover over the tags to inspect full details.
+- Asset link on hover: hovering over a `UserWidget` row shows its Blueprint asset link on the right; click it to sync the Content Browser to that asset.
+- Double-click: expands or collapses that row.
 
 ### Visibility icons
 
-The eye icon at the end of each row shows the widget's own visibility.
+The eye icon at the right edge of each row reflects the widget's own `ESlateVisibility`. Hover over it to see the exact value, or click it to toggle visibility. Clicking restores the widget's initial visible or hidden state when available, and otherwise falls back to `SelfHitTestInvisible` (when showing) or `Collapsed` (when hiding). For `WidgetComponent` widgets, toggling also calls `RequestRenderUpdate()`.
 
-- Hover over the icon to see the exact visibility setting.
-- Click the icon to show or hide the widget.
+With **Widget Visibility Icon Colorization** enabled, five colors distinguish each visibility mode:
 
-Enable **Widget Visibility Icon Colorization** to distinguish the five settings by color.
+![Five color-coded visibility icons in the widget tree](Assets/visibility-icons.png)
 
-![The five visibility icons on the right side of the widget tree](Assets/visibility-icons.png)
-
-| Icon | UMG visibility | Meaning |
+| Icon | UMG visibility | Behavior |
 | --- | --- | --- |
 | Red eye | `Visible` | Visible and hit-testable. |
-| Green eye | `SelfHitTestInvisible` | Visible. Hit testing skips the widget itself and can still reach its children. |
-| Blue eye | `HitTestInvisible` | Visible. Hit testing skips the widget and its children. |
-| Orange crossed-out eye | `Hidden` | Hidden and still takes up layout space. |
-| White crossed-out eye | `Collapsed` | Hidden and takes up no layout space. |
+| Green eye | `SelfHitTestInvisible` | Visible. Skips hit testing on the widget itself; children remain hit-testable. |
+| Blue eye | `HitTestInvisible` | Visible. Skips hit testing on the widget and all its children. |
+| Orange crossed-out eye | `Hidden` | Hidden, but still occupies layout space. |
+| White crossed-out eye | `Collapsed` | Hidden and occupies no layout space. |
 
-### Preview an animation
+### Inspect properties and use the context menu
 
-1. Select a UserWidget or one of its child widgets in the tree.
-2. In **UMG Animations**, click an animation to load it into the read-only Sequencer timeline.
-3. Double-click the animation to play it on the live widget, or drag the playhead to preview it at a specific time.
+Select any widget to inspect it in **UMG Details**. The header shows the widget's icon, read-only name, `Is Variable` status, and a link to open its class source. The collapsible **Transform** section displays live `DesiredSize`, `LocalSize`, `LocalPosition`, `ViewportPosition`, `ScreenPosition`, `Scale`, and `Geometry (TickSpace)`. Property edits apply immediately to the running PIE instance (and refresh `WidgetComponent` rendering automatically) without changing project assets.
 
-![Playing two UMG animations on a running widget during PIE](Assets/animation-preview.gif)
+Right-click a row in **UMG Outliner** for quick actions:
 
-## Settings and switches
+- **Selection / TreeView**: `Clear Selection`, `Expand (Recursive)`, `Collapse (Recursive)`, `Collapse All`.
+- **Widget**: `Copy Widget Name`, `Copy Widget Class Name`, `Copy Widget Path` (non-root widgets), `Set Widget Visibility`, `Call Widget Function` (`ForceLayoutPrepass`, `InvalidateLayoutAndVolatility`), and `Widget Debug > Copy Widget Name Comparison Index` (useful for C++ conditional breakpoints such as `NamePrivate.ComparisonIndex.Value == 12345`).
+- **Scene** (for registered `WidgetComponent` widgets): `Select Owner Actor` and `Select Owner Component` in the Level Editor.
+- **Asset** (for Blueprint `UserWidget` instances): `Show Asset` in the Content Browser and `Copy Asset Object Path`.
 
-**Picking Mode** is on the toolbar. The other options are in the **UMG Outliner** gear menu.
+![Widget context menu with visibility and debug actions](Assets/widget-context-menu.png)
 
-![The UMG Outliner settings menu with Choose World expanded](Assets/outliner-settings.png)
+### Preview animations
 
-| Option | Default | What it does |
+1. Select a `UserWidget` (or any child widget inside it) in **UMG Outliner**.
+2. In **UMG Animations**, filter animations by name or right-click an item to copy its name.
+3. Click an animation to load it into the read-only Sequencer timeline. Double-click to play it on the live widget, or scrub the playhead to inspect a specific frame.
+
+![Previewing two UMG animations on a live widget during PIE](Assets/animation-preview.gif)
+
+## Toolbar and settings
+
+The **UMG Outliner** toolbar includes the search box, a **Clear** button (shown when the tree is non-empty), a manual **Refresh** button, the **Auto Refresh** toggle, the **Picking Mode** toggle, and the gear menu. Persistent options are also available under **Editor Settings > Plugins > UMG Outliner**.
+
+![UMG Outliner gear menu with Choose World expanded](Assets/outliner-settings.png)
+
+| Option | Default | Description |
 | --- | --- | --- |
-| **Picking Mode** | Off | Select a widget by hovering over it in the game viewport. Press **Esc** to exit. |
-| **Choose World** | Auto | Pick a PIE world automatically or choose one manually. |
-| **Auto Refresh** | On | Refresh the tree when a widget is added to or removed from the game viewport, or when a refresh is requested. The tab must be in the foreground. |
-| **Refresh Every Frame** | Off | Refresh the widget tree each frame while **Auto Refresh** is on. |
-| **Include Widgets from WidgetComponents** | On | Include widgets from registered screen-space and world-space `WidgetComponent` instances. |
-| **Preview Text Content** | On | Show text widget content in the tree rows. |
-| **Widget Visibility Icon Colorization** | On | Color the icons by each widget's own visibility setting. |
-| **Widget Visualization** | On | Outline the selected widget in the game viewport. |
-| **Widget Path Visualization** | Off | Include the selected widget's parents in the outline. Requires **Widget Visualization**. |
-| **Enable Widget Statistics** | On | Show counts for the whole tree and the selected branch. |
-| **Total Visibility Statistics** | Off | Add visible widget counts to the overall statistics. |
-| **Selected Visibility Statistics** | Off | Add visible widget counts to the selected branch's statistics. |
-| **Widget Debug Info** | Off | Show debug information in the tree rows. |
+| **Choose World** | Auto | Select which PIE world to inspect. |
+| **Auto Refresh** | On | Rebuilds the tree when widgets are added to or removed from the viewport, or when `RequestRefresh()` is called, while the **UMG Outliner** tab is in the foreground. Also on the toolbar. |
+| **Refresh Every Frame** | Off | Rebuilds the tree every frame when **Auto Refresh** is on. |
+| **Include Widgets from WidgetComponents** | On | Includes widgets from registered screen-space and world-space `WidgetComponent` instances. |
+| **Preview Text Content** | On | Displays text widget content inline in tree rows. |
+| **Widget Visibility Icon Colorization** | On | Color-codes visibility eye icons by `ESlateVisibility`. |
+| **Widget Visualization** | On | Outlines the selected widget in the game viewport. |
+| **Widget Path Visualization** | Off | Also outlines ancestor widgets in the viewport. Requires **Widget Visualization**. |
+| **Enable Widget Statistics** | On | Shows the bottom **Statistics** bar (`RootWidget` / `ChildWidget`, `Widget`, `UserWidget`, and `CanvasPanel` counts for the whole tree and the selected branch). Syncs with the bar's collapse arrow. |
+| **Total Visibility Statistics** | Off | Appends visible counts in parentheses to the `Total` row. Requires **Enable Widget Statistics**. |
+| **Selected Visibility Statistics** | Off | Appends visible counts in parentheses to the `Selected` row. Requires **Enable Widget Statistics**. |
+| **Widget Debug Info** | Off | Displays Slate's persistent `LayerId\|OutgoingLayerId` on each row (hover for `bParentEnabled`). |
 
-Both visibility counts require **Enable Widget Statistics**. The gear menu also provides **Copy Widgets Tree (ASCII Tree)** and **Open Widget Reflector**.
+The gear menu also includes **Copy Widgets Tree (ASCII Tree)** (copies the hierarchy with widget name, class, visibility, and `RenderOpacity`) and **Open Widget Reflector**.
 
-### Build switch
+### Build switch: Widget Reflector picker
 
-[`UMGOUTLINER_USE_WIDGET_REFLECTOR_PICKER`](Source/UMGOutlinerEditor/Public/UMGOutlinerWidgetPicker.h) is off by default (`0`), so UMG Outliner uses PIE viewport picking.
+[`UMGOUTLINER_USE_WIDGET_REFLECTOR_PICKER`](Source/UMGOutlinerEditor/Public/UMGOutlinerWidgetPicker.h) defaults to `0`, using PIE viewport picking.
 
-- On **UE 5.5**, you can use Widget Reflector picking. Set the switch to `1` and rebuild the plugin to enable it. This option was verified on UE 5.5.4 (Win64).
-- On **UE 5.8 and later**, Widget Reflector picking is unavailable. Keep the switch at `0`.
+- **UE 5.5**: You can set this macro to `1` and rebuild the plugin to use Widget Reflector picking instead (verified on UE 5.5.4 Win64).
+- **UE 5.8+**: Widget Reflector picking is unavailable; leave it at `0`.
 
-## Widget sources
+## Widget sources and C++ integration
 
-### Default viewport scan
+By default, UMG Outliner collects top-level `UUserWidget` instances in the selected PIE world via `UWidgetBlueprintLibrary::GetAllWidgetsOfClass()`. Widgets added with `AddToViewport()` or `AddToPlayerScreen()` appear as roots with their hierarchies underneath.
 
-By default, UMG Outliner uses `UWidgetBlueprintLibrary::GetAllWidgetsOfClass()` to find top-level `UUserWidget` instances in the viewport of the selected PIE world. Widgets added with `UUserWidget::AddToViewport()` or `UUserWidget::AddToPlayerScreen()` appear as roots, with their child widgets listed underneath.
+If your project mounts UI inside custom Slate containers or uses `WidgetComponent` instances, connect them through [`UUMGOutlinerSubsystem`](Source/UMGOutlinerEditor/Public/UMGOutlinerSubsystem.h).
 
-### C++ integration
+### Module setup
 
-In your module's `.Build.cs`, add `UMGOutlinerEditor` as a dependency for editor builds. The plugin provides `WITH_UMGOUTLINER`. Guard the `#include "UMGOutlinerSubsystem.h"` and the related calls with `#ifdef WITH_UMGOUTLINER`.
+Add `UMGOutlinerEditor` only for editor builds in your module's `.Build.cs`:
 
-`UUMGOutlinerSubsystem::Get()` accepts a `UWorld` or `UGameInstance` pointer. [C++ API](Source/UMGOutlinerEditor/Public/UMGOutlinerSubsystem.h)
+```csharp
+if (Target.bBuildEditor)
+{
+    PrivateDependencyModuleNames.Add("UMGOutlinerEditor");
+}
+```
 
-#### Integrating with your UI framework
+The module exports `WITH_UMGOUTLINER=1`. Wrap `#include "UMGOutlinerSubsystem.h"` and all calls in `#ifdef WITH_UMGOUTLINER`. `UUMGOutlinerSubsystem::Get()` accepts either a `UWorld*` or a `UGameInstance*`.
 
-If your project hosts UI in its own Slate containers, call `UUMGOutlinerSubsystem::SetRootWidgets()` from your UI manager once the containers are mounted.
+### Custom Slate root containers
+
+After your UI manager mounts its root Slate containers, register them with `SetRootWidgets()`:
 
 ```cpp
 #ifdef WITH_UMGOUTLINER
@@ -133,19 +161,19 @@ if (UUMGOutlinerSubsystem* UMGOutliner = UUMGOutlinerSubsystem::Get(GetWorld()))
 #endif
 ```
 
-- `HudRoot` and `MenuRoot` are example variable names. Pass the Slate root containers held by your UI manager. UMG Outliner keeps weak references to them.
-- The plugin scans roots in the order you pass them. If you pass both a parent and a child container, the scan starts at the parent for that branch.
-- Each call to `UUMGOutlinerSubsystem::SetRootWidgets()` replaces the root list for that game instance. Pass an empty array to return to the default viewport scan.
+- Pass the root `TSharedPtr<SWidget>` containers managed by your UI system (`HudRoot` and `MenuRoot` are placeholders). UMG Outliner stores weak references to them.
+- Containers are scanned in the order provided. If you pass both a parent and a child container, scanning starts at the parent for that branch.
+- Each call replaces the root list for that `UGameInstance` and automatically requests a refresh. Pass an empty array `{}` to switch back to the default viewport scan.
+- If your root is a `UWidget`, call `GetCachedWidget()` after it is constructed and pass the resulting `SWidget`.
+- Whenever your UI manager adds, removes, or reorders children inside those containers later, call `UMGOutliner->RequestRefresh()`. When **Auto Refresh** is on and the **UMG Outliner** tab is in the foreground, the next update rebuilds the tree for the active world.
 
-If your root is a `UWidget`, call `UWidget::GetCachedWidget()` after the widget is built and include the returned Slate widget in the root list.
+### Registering WidgetComponents
 
-Call `UUMGOutlinerSubsystem::RequestRefresh()` after adding, removing, or reordering child widgets in your containers. With **Auto Refresh** enabled and the **UMG Outliner** tab in the foreground, the next update rebuilds the tree for the world selected in **Choose World**. Click the refresh button in the panel for a one-off update.
+1. In your `UWidgetComponent` subclass's `BeginPlay()`, call `UUMGOutlinerSubsystem::RegisterWidgetComponent(this)`.
+2. In `EndPlay()`, call `UUMGOutlinerSubsystem::UnregisterWidgetComponent(this)`.
+3. Keep **Include Widgets from WidgetComponents** enabled in the gear menu.
 
-#### Include WidgetComponents
-
-1. In your override of `UWidgetComponent::BeginPlay()`, pass `this` to `UUMGOutlinerSubsystem::RegisterWidgetComponent()`.
-2. In your override of `UWidgetComponent::EndPlay()`, pass `this` to `UUMGOutlinerSubsystem::UnregisterWidgetComponent()`.
-3. Make sure **Include Widgets from WidgetComponents** is on in the gear menu. The tree shows the registered components' UMG widgets.
+Both calls automatically request a tree refresh.
 
 ## License
 

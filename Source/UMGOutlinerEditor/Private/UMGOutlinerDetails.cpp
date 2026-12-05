@@ -3,6 +3,8 @@
 
 #include "UMGOutlinerDetails.h"
 
+#include "Editor.h"
+#include "Editor/Transactor.h"
 #include "EditorClassUtils.h"
 #include "Engine/GameViewportClient.h"
 #include "IDetailsView.h"
@@ -591,6 +593,7 @@ TSharedPtr<IDetailsView> SUMGOutlinerDetails::GetDetailsView()
 	{
 		FDetailsViewArgs DetailsViewArgs;
 		{
+			DetailsViewArgs.NotifyHook = this;
 			DetailsViewArgs.bAllowSearch = true;
 			DetailsViewArgs.bHideSelectionTip = true;
 			DetailsViewArgs.bLockable = false;
@@ -623,6 +626,21 @@ void SUMGOutlinerDetails::OnDetailsViewFinishedChangingProperties(const FPropert
 	if (Widget.IsValid())
 	{
 		OnFinishedChangingProperties.Broadcast(Widget.Get(), PropertyChangedEvent);
+	}
+}
+
+void SUMGOutlinerDetails::NotifyPreChange(FProperty* PropertyAboutToChange)
+{
+	if (!Widget.IsValid() || !GEditor || !GEditor->Trans || !GEditor->Trans->IsActive())
+	{
+		return;
+	}
+
+	// 运行时 PIE 控件挂在 /Engine/Transient 下的 GameInstance 中，引擎停止 PIE 时不会自动清理其事务记录
+	if (FUMGOutlinerUtils::IsPIEObject(Widget.Get()))
+	{
+		// 在对象写入 Undo 缓冲前取消当前事务，避免强引用泄漏 GameInstance，同时保留编辑器的既有撤销/重做栈
+		GEditor->CancelTransaction(0);
 	}
 }
 

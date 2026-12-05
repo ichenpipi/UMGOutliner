@@ -101,6 +101,13 @@ public:
 	static UWorld* GetGameWorld(int32 WorldIndex = 0);
 
 	/**
+	 * 判断对象是否归属 PIE 运行时环境
+	 * @param InObject 待检查的对象，允许为空
+	 * @return 属于 PIE 包、PIE 世界或 PIE GameInstance 时返回 true
+	 */
+	static bool IsPIEObject(const UObject* InObject);
+
+	/**
 	 * 获取屏幕空间控件层
 	 * @param WorldIndex
 	 */

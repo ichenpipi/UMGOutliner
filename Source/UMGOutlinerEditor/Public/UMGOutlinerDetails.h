@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Components/Widget.h"
+#include "Misc/NotifyHook.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Views/SListView.h"
 
@@ -13,7 +14,7 @@ class SSplitter;
 
 typedef SListView<TSharedPtr<class FUMGOutlinerDetailsPropertyItem>> SUMGOutlinerDetailsPropertyListView;
 
-class SUMGOutlinerDetails : public SCompoundWidget
+class SUMGOutlinerDetails : public SCompoundWidget, public FNotifyHook
 {
 public:
 	SLATE_BEGIN_ARGS(SUMGOutlinerDetails)
@@ -67,6 +68,14 @@ private:
 
 	TSharedPtr<IDetailsView> GetDetailsView();
 	void OnDetailsViewFinishedChangingProperties(const FPropertyChangedEvent& PropertyChangedEvent) const;
+
+	using FNotifyHook::NotifyPreChange;
+
+	/**
+	 * 属性即将修改前的框架通知回调
+	 * @param PropertyAboutToChange 即将被修改的属性
+	 */
+	virtual void NotifyPreChange(FProperty* PropertyAboutToChange) override;
 
 private:
 	FVector2d GetWidgetDesiredSize() const;

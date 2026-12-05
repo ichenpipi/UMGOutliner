@@ -12,11 +12,14 @@
 #include "Components/PanelWidget.h"
 #include "Editor.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Layout/WidgetPath.h"
 #include "Slate/SGameLayerManager.h"
 #include "Types/ReflectionMetadata.h"
+#include "UObject/Package.h"
 #include "Widgets/Layout/SConstraintCanvas.h"
 #include "Widgets/Notifications/SNotificationList.h"
 
@@ -444,6 +447,54 @@ void FUMGOutlinerUtils::GetRootUserWidgetsUnderWorldWidgetScreenLayer(const int3
 }
 
 #pragma endregion WidgetComponent
+
+#pragma region PIE
+
+bool FUMGOutlinerUtils::IsPIEObject(const UObject* InObject)
+{
+	if (!InObject)
+	{
+		return false;
+	}
+
+	// 优先检查对象所在包的 PIE 标记
+	if (const UPackage* OutermostPackage = InObject->GetOutermost())
+	{
+		if (OutermostPackage->HasAnyPackageFlags(PKG_PlayInEditor))
+		{
+			return true;
+		}
+	}
+
+	// 检查对象关联的世界是否为 PIE 世界
+	if (const UWorld* World = InObject->GetWorld())
+	{
+		if (World->IsPlayInEditor())
+		{
+			return true;
+		}
+	}
+
+	// 运行时 UMG 控件挂在 /Engine/Transient 下的 GameInstance 中，需沿 Outer 链继续判断
+	const UGameInstance* GameInstance = Cast<UGameInstance>(InObject);
+	if (!GameInstance)
+	{
+		GameInstance = InObject->GetTypedOuter<UGameInstance>();
+	}
+
+	if (GameInstance)
+	{
+		const FWorldContext* WorldContext = GameInstance->GetWorldContext();
+		if (WorldContext && WorldContext->WorldType == EWorldType::PIE)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+#pragma endregion PIE
 
 #pragma region CommandLine
 

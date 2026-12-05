@@ -37,6 +37,12 @@ private:
 
 	void OnEditorClose();
 
+	/**
+	 * PIE 结束回调
+	 * @param bIsSimulating 是否为模拟运行模式
+	 */
+	void OnEndPIE(const bool bIsSimulating);
+
 	void OnWidgetsTabClosed(TSharedRef<SDockTab> Tab);
 	void OnDetailsTabClosed(TSharedRef<SDockTab> Tab);
 	void OnAnimationsTabClosed(TSharedRef<SDockTab> Tab);

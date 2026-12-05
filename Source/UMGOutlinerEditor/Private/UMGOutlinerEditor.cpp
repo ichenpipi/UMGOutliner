@@ -4,8 +4,10 @@
 #include "UMGOutlinerEditor.h"
 
 #include "Editor.h"
+#include "Editor/Transactor.h"
 #include "Framework/Docking/TabManager.h"
 #include "Misc/MessageDialog.h"
+#include "Misc/UMGOutlinerUtils.h"
 #include "Modules/ModuleManager.h"
 #include "Runtime/Launch/Resources/Version.h"
 #include "ToolMenus.h"
@@ -34,8 +36,9 @@ void FUMGOutlinerEditorModule::StartupModule()
 
 	RegisterToolBarMenu();
 
-	// 监听编辑器关闭事件
+	// 监听编辑器关闭与 PIE 结束事件
 	FEditorDelegates::OnShutdownPostPackagesSaved.AddRaw(this, &FUMGOutlinerEditorModule::OnEditorClose);
+	FEditorDelegates::EndPIE.AddRaw(this, &FUMGOutlinerEditorModule::OnEndPIE);
 }
 
 void FUMGOutlinerEditorModule::ShutdownModule()
@@ -52,8 +55,9 @@ void FUMGOutlinerEditorModule::ShutdownModule()
 
 	UnregisterTabs();
 
-	// 监听编辑器关闭事件
+	// 取消编辑器事件监听
 	FEditorDelegates::OnShutdownPostPackagesSaved.RemoveAll(this);
+	FEditorDelegates::EndPIE.RemoveAll(this);
 }
 
 void FUMGOutlinerEditorModule::RegisterTabs()
@@ -139,6 +143,40 @@ void FUMGOutlinerEditorModule::OnEditorClose()
 	if (AnimationsViewPtr.IsValid())
 	{
 		AnimationsViewPtr.Pin()->Dispose();
+	}
+}
+
+void FUMGOutlinerEditorModule::OnEndPIE(const bool bIsSimulating)
+{
+	if (!GEditor || !GEditor->Trans)
+	{
+		return;
+	}
+
+	// 兜底检查全局事务队列中是否仍残留归属 PIE 运行时的对象（如未经过 Details NotifyHook 的自定义编辑）
+	TArray<UObject*> TransactionObjects;
+	const int32 QueueLength = GEditor->Trans->GetQueueLength();
+	for (int32 Index = 0; Index < QueueLength; ++Index)
+	{
+		const FTransaction* Transaction = GEditor->Trans->GetTransaction(Index);
+		if (!Transaction)
+		{
+			continue;
+		}
+
+		TransactionObjects.Reset();
+		Transaction->GetTransactionObjects(TransactionObjects);
+		for (const UObject* Object : TransactionObjects)
+		{
+			if (FUMGOutlinerUtils::IsPIEObject(Object))
+			{
+				// 在引擎执行 PIE GC 泄漏检查前清空事务缓冲，避免强引用阻止 GameInstance 回收
+				GEditor->ResetTransaction(
+					LOCTEXT("TransactionContainedPIEWidget", "A PIE widget was in the transaction buffer and had to be cleared")
+				);
+				return;
+			}
+		}
 	}
 }
 
